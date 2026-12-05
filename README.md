@@ -1,75 +1,54 @@
 # NitroXAI
 
-**NitroXAI** is an interpretable framework for residue-level **Human S-nitrosylation (SNO) site prediction**. It provides two frozen ensemble predictors for identifying candidate S-nitrosylated cysteine residues from complete protein sequences:
+**NitroXAI** is a sequence-based framework for residue-level **human S-nitrosylation (SNO) site prediction** with post-hoc **Integrated Gradients (IG)** attribution. It provides two frozen five-fold ensemble predictors for identifying candidate S-nitrosylated cysteine residues from complete protein sequences:
 
-- **NitroXAI** — a hybrid model integrating handcrafted biochemical and positional descriptors with contextual **ESM-2 protein language model representations** through attention-based fusion.
+- **NitroXAI** — a hybrid model integrating handcrafted biochemical and cysteine-relative positional descriptors with contextual **ESM-2 150M** protein language model representations through attention-based fusion.
 - **SNO-CLIM** — a lightweight **CNN-BiLSTM** baseline using handcrafted biochemical and positional features.
 
-Both predictors support residue-level SNO probability estimation, all-cysteine scanning, FASTA and optional UniProt workflows, batch prediction, and **Integrated Gradients-based interpretation**.
+Both predictors support single-cysteine scoring, all-cysteine scanning, raw sequence, FASTA, and optional UniProt inputs, batch prediction, and **256-step Integrated Gradients** post-hoc attribution.
 
 ---
 
-## Installation
+## Repository Contents
 
-To set up the environment and install NitroXAI and SNO-CLIM from the source distribution, follow the steps below.
+| Archive / File | Description |
+| :--- | :--- |
+| `NitroXAI-SNOCLIM-Inference_new.zip` | Frozen **NitroXAI** (`nitroxai 0.1.1.post1`) and **SNO-CLIM** (`snoclim 0.1.1.post1`) inference wheels, matching source code, five-fold checkpoints and scalers, `environment-nitroxai_cv.yml`, `examples/reviewer_sample.fasta`, and 256-step Integrated Gradients attribution (`NitroXAI-SNOCLIM-Inference-256/`). |
+| `NitroXAI-Revision_new.zip` | Curated human site cohort, exact protein-grouped folds and training row order, model training and feature-generation code, analysis scripts, and numerical outputs from the revision analyses (`NitroXAI-Revision/`). |
+| `DATASET.zip` | Curated S-nitrosylation dataset archive. |
+| `environment-nitroxai_cv.yml` | Conda environment specification (Python 3.11.16) for both inference and training (`nitroxai_cv`). |
+| `LICENSE` | MIT License. |
 
-### 1. Create and activate the Conda environment
+---
 
-Create the Conda environment using the configuration file provided in the `reproducibility/` directory:
+## Installation (Inference Package)
+
+Extract `NitroXAI-SNOCLIM-Inference_new.zip`, create the included Python 3.11 Conda environment (`nitroxai_cv`), and install both wheels from the extracted folder:
 
 ```bash
-conda env create -f reproducibility/environment-nitroxai-cv.yml
-conda activate nitroxai-cv
+unzip NitroXAI-SNOCLIM-Inference_new.zip
+cd NitroXAI-SNOCLIM-Inference-256
+conda env create -f environment-nitroxai_cv.yml
+conda activate nitroxai_cv
+python -m pip install SNO-CLIM/dist/*.whl NitroXAI/dist/*.whl
 ```
 
-### 2. Install the packages
-
-Install the locally built wheel distributions:
-
-```bash
-pip install dist/nitroxai-0.1.1-py3-none-any.whl
-pip install dist/snoclim-0.1.1-py3-none-any.whl
-```
-
-> **Note:** These releases are not currently distributed through PyPI. If you downloaded the repository as a ZIP file from GitHub, extract it first and run the installation commands from the **root directory of the extracted project**, where the `dist/` directory is located.
+> **Notes:**
+> - Both packages require the dependencies listed in their `pyproject.toml` files (matching source code is included under `NitroXAI/` and `SNO-CLIM/`).
+> - NitroXAI uses the frozen **ESM-2 150M** model (`esm2_t30_150M_UR50D`), which `fair-esm` retrieves into the PyTorch cache on first use if not already present.
+> - Prediction thresholds, model weights, input features, and ensemble averaging are frozen and unchanged from the original Zenodo inference release. Integrated Gradients explanations in `0.1.1.post1` use **256 right-Riemann integration steps**, a zero reference in each standardized input space, and the pre-sigmoid logit.
 
 ---
 
 ## Release and Citation
 
-**NitroXAI v0.1.1** is permanently archived on Zenodo.
+The original frozen inference release (**NitroXAI v0.1.1**) is permanently archived on Zenodo:
 
-**Zenodo DOI:** `10.5281/zenodo.22238589`
+- **Zenodo DOI:** [10.5281/zenodo.22238589](https://doi.org/10.5281/zenodo.22238589)
 
-The archived release contains:
+The inference pipeline is fully frozen: it **does not retrain models, refit preprocessing scalers, optimize decision thresholds, or fine-tune ESM-2** during prediction.
 
-- Frozen inference software
-- Trained model checkpoints
-- Fold-specific preprocessing resources
-- Ensemble rules
-- Decision thresholds
-- Interpretability workflows
-
-The inference pipeline is fully frozen. It **does not retrain models, refit preprocessing scalers, optimize decision thresholds, or fine-tune ESM-2** during prediction.
-
-If you use NitroXAI in academic work, please cite the **Zenodo software record** until the associated manuscript becomes available.
-
----
-
-## Key Capabilities
-
-- Residue-level S-nitrosylation site prediction
-- Complete-protein **ESM-2 inference** with NitroXAI
-- Lightweight handcrafted-feature inference with SNO-CLIM
-- Raw protein sequence input
-- FASTA input
-- Optional UniProt sequence retrieval
-- Batch prediction workflows
-- Individual-cysteine prediction
-- All-cysteine scanning
-- Integrated Gradients-based residue-level attribution
-- CPU inference
-- Optional CUDA-accelerated inference
+If you use NitroXAI or SNO-CLIM in academic work, please cite the Zenodo software record and associated manuscript.
 
 ---
 
@@ -77,180 +56,95 @@ If you use NitroXAI in academic work, please cite the **Zenodo software record**
 
 > **For NitroXAI, always provide the complete protein sequence.**
 
-NitroXAI first encodes the **full protein sequence** using frozen ESM-2 representations and subsequently extracts **cysteine-centred 61-residue contextual windows** for prediction.
-
-**Do not provide a pre-extracted 61-residue fragment as the input protein sequence.**
-
-Providing the complete sequence ensures that ESM-2 generates each residue representation within its appropriate full-protein sequence context.
+NitroXAI encodes the **full protein sequence** with frozen ESM-2 before extracting **cysteine-centred 61-residue contextual windows** for prediction. **Do not pass a pre-extracted 61-residue fragment** as the input protein sequence. All residue positions are **one-based**.
 
 ---
 
 ## Command-Line Usage
 
-Both predictors provide command-line interfaces for single-protein prediction, cysteine-specific prediction, batch processing, and model interpretation.
+Use `--device auto`, `--device cpu`, or `--device cuda` to control execution hardware. Run `nitroxai --help` or `snoclim --help` for full CLI options.
+
+### Quick Start (Included Sample FASTA)
+
+From the extracted `NitroXAI-SNOCLIM-Inference-256/` directory:
+
+```bash
+snoclim predict --fasta examples/reviewer_sample.fasta --output snoclim_predictions.csv
+nitroxai predict --fasta examples/reviewer_sample.fasta --output nitroxai_predictions.csv
+snoclim explain --sequence "MPEPTIDECPEPTIDE" --position 9 --output snoclim_explanation.csv
+nitroxai explain --sequence "MPEPTIDECPEPTIDE" --position 9 --output nitroxai_explanation.csv
+```
 
 ### NitroXAI
 
-#### Check the installation
-
 ```bash
+# Check installation and frozen model metadata
 nitroxai --version
 nitroxai info
-```
 
-#### Predict from a UniProt accession
-
-```bash
-nitroxai predict --uniprot P04637
-```
-
-By default, the predictor scans the protein sequence and reports predictions for candidate cysteine residues.
-
-#### Predict from a FASTA file
-
-```bash
+# Scan all cysteines from a FASTA file, UniProt accession, or complete sequence
 nitroxai predict --fasta protein.fasta
-```
-
-#### Predict from a raw sequence
-
-```bash
+nitroxai predict --uniprot P04637
 nitroxai predict --sequence "M..."
-```
 
-For NitroXAI, the supplied sequence should be the **complete protein sequence**, not a pre-extracted local window.
-
-#### Predict a specific cysteine
-
-Use the residue position to request prediction for an individual cysteine:
-
-```bash
+# Predict a specific 1-based cysteine position
 nitroxai predict --uniprot P04637 --position 182
-```
+nitroxai predict --fasta protein.fasta --position 182 --output prediction.csv
 
-or:
-
-```bash
-nitroxai predict --fasta protein.fasta --position 182
-```
-
-#### Batch prediction
-
-Predict SNO sites across multiple proteins from a multi-FASTA file:
-
-```bash
+# Batch prediction from multi-FASTA or UniProt accession list
 nitroxai batch --fasta proteins.fasta --output predictions.csv
-```
-
-Alternatively, provide a file containing UniProt accessions:
-
-```bash
 nitroxai batch --accessions accessions.txt --output predictions.csv
-```
 
-#### Integrated Gradients interpretation
-
-Generate residue-level attribution scores for a specific prediction:
-
-```bash
+# Post-hoc 256-step Integrated Gradients attribution for one cysteine
 nitroxai explain --uniprot P04637 --position 182 --output explanation.csv
-```
-
-Attention information can also be included:
-
-```bash
 nitroxai explain --uniprot P04637 --position 182 --attention --output explanation.json
 ```
 
----
-
 ### SNO-CLIM
 
-#### Check the installation
-
 ```bash
+# Check installation and frozen model metadata
 snoclim --version
 snoclim info
-```
 
-#### Predict from a UniProt accession
-
-```bash
-snoclim predict --uniprot P04637
-```
-
-#### Predict from a FASTA file
-
-```bash
+# Scan all cysteines or score a specific 1-based cysteine position
 snoclim predict --fasta protein.fasta
-```
+snoclim predict --uniprot P04637
+snoclim predict --sequence "MPEPTIDECPEPTIDE" --position 9
 
-#### Predict from a raw sequence
-
-```bash
-snoclim predict --sequence "MPEPTIDE..."
-```
-
-#### Predict a specific cysteine
-
-```bash
-snoclim predict --uniprot P04637 --position 182
-```
-
-#### Batch prediction
-
-From a multi-FASTA file:
-
-```bash
+# Batch prediction from multi-FASTA or UniProt accession list
 snoclim batch --fasta proteins.fasta --output predictions.csv
-```
-
-From a list of UniProt accessions:
-
-```bash
 snoclim batch --accessions accessions.txt --output predictions.csv
+
+# Post-hoc 256-step Integrated Gradients attribution for one cysteine
+snoclim explain --uniprot P04637 --position 182 --output explanation.csv
+snoclim explain --uniprot P04637 --position 182 --detailed --output explanation.csv
 ```
 
-#### Integrated Gradients interpretation
+---
 
-Generate residue-level attribution scores for an individual prediction:
+## Training and Reproducibility
+
+Complete training code, the curated human site cohort, exact protein-grouped folds, training row orders, and numerical outputs from the revision analyses are provided in `NitroXAI-Revision_new.zip`:
 
 ```bash
-snoclim explain --uniprot P04637 --position 182 --output explanation.csv
+unzip NitroXAI-Revision_new.zip
+cd NitroXAI-Revision
+tar -xf data_and_raw_results.tar.xz
 ```
 
----
-
-## Interpretability
-
-NitroXAI includes **Integrated Gradients (IG)** workflows for examining residue-level contributions to individual predictions.
-
-These attribution scores can be used to investigate which residues within the local cysteine environment contribute most strongly to the predicted S-nitrosylation probability.
-
-Interpretability outputs should be treated as **model explanations rather than direct evidence of biochemical causality**.
+See `NitroXAI-Revision/README.md` and `NitroXAI-Revision/training/README.md` for step-by-step verification (`python code/verify.py`) and retraining instructions.
 
 ---
 
-## Scope and Intended Use
+## Interpretability and Intended Use
 
-NitroXAI is intended for:
-
-- Computational prioritization of candidate S-nitrosylation sites
-- Hypothesis generation
-- Large-scale protein screening
-- Comparative computational analysis
-- Investigation of sequence determinants associated with S-nitrosylation
-
-Predictions represent **candidate S-nitrosylation sites** and require appropriate experimental validation before biological conclusions are drawn.
-
-This release provides frozen inference assets and interpretability workflows. The **complete training pipeline, processed datasets, and associated materials will be released separately upon publication**.
+NitroXAI and SNO-CLIM are intended for computational prioritization of candidate human S-nitrosylation sites, large-scale screening, and hypothesis generation for site-resolved experimental validation and flanking-residue mutagenesis. Integrated Gradients outputs provide **post-hoc attributions of model inputs** rather than direct evidence of biochemical causality, and predicted SNO sites require experimental validation.
 
 ---
 
-## License
+## Authors and License
 
-Copyright © 2026 **Soumyadeep Ray and Ganesh Bagler**
+Copyright © 2026 **Soumyadeep Ray and Ganesh Bagler**. Correspondence: `bagler@iiitd.ac.in`.
 
-NitroXAI is distributed under the **MIT License**. See `LICENSE` for details.
-
-Third-party resources and dependencies, including **UniProt services and ESM-2 model weights**, remain subject to their respective licenses and terms of use.
+Distributed under the **MIT License** (see `LICENSE`). Third-party resources and dependencies, including UniProt services and ESM-2 model weights, remain subject to their respective licenses and terms of use.
