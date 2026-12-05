@@ -36,6 +36,12 @@
 
 Both packages provide single-site scoring, all-cysteine proteome scanning, FASTA / raw-sequence / UniProt workflows, batch processing, CPU or CUDA execution, and residue-level post-hoc attribution.
 
+<div align="center">
+  <img src="assets/nitroxai_vs_snoclim.gif" alt="SNO-CLIM vs NitroXAI conceptual animation" width="92%"/>
+  <br/>
+  <sub><em>Note: Conceptual animation for illustration only; not real per-site model outputs.</em></sub>
+</div>
+
 ---
 
 ## Repository Contents
@@ -202,6 +208,14 @@ See `NitroXAI-Reproducibility/README.md` and `NitroXAI-Reproducibility/training/
 ---
 
 ## Interpretability & Scope
+
+<div align="center">
+  <img src="assets/ig_sno_pink_glow.gif" alt="NitroXAI sequence scanning and 256-step Integrated Gradients conceptual animation" width="92%"/>
+  <br/>
+  <sub><em>Note: Conceptual animation for illustration only; not real per-site model outputs.</em></sub>
+</div>
+
+<br/>
 
 NitroXAI and SNO-CLIM are designed to prioritize candidate human S-nitrosylation sites for site-resolved mass spectrometry and guide targeted flanking-residue mutagenesis. Predicted sites represent computational candidates requiring experimental validation, and Integrated Gradients scores provide **post-hoc attributions of model inputs** rather than direct proof of biochemical causality.
 
